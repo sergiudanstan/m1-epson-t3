@@ -1,0 +1,197 @@
+// Static content of the demo: I/O lists, sequence steps, robot program, runs, part info and quiz.
+
+// ---------------------------------------------------------------- PLC -KF1 and robot controller I/O
+export const PLC_IO = [
+  // inputs
+  ["R_READY", "DI0", "DI", "robot Out 0: program running, gripper open, robot at P_park and waiting for a pick request"],
+  ["R_NEST_CLEAR", "DI1", "DI", "robot Out 1: part lifted clear of the nest (the next part may roll in)"],
+  ["R_DONE", "DI2", "DI", "robot Out 2: part released on the chute landing, quill up"],
+  ["R_ERROR", "DI3", "DI", "robot Out 3: controller error, program stopped"],
+  ["PART_IN", "DI6", "DI", "-BG7 inductive sensor: part present in the pick nest"],
+  ["PART_OUT", "DI7", "DI", "-BG8 inductive sensor: part on the chute landing"],
+  ["START", "DI8", "DI", "-SF2 START button"],
+  ["RESET", "DI9", "DI", "-SF2 RESET button"],
+  ["ESTOP_OK", "DI10", "DI", "-SF1 E-stop chain closed"],
+  ["PART_OK", "DI11", "DI", "-BF1 smart camera: centre bore present and dowel hole at 0 deg"],
+  ["PART_NG", "DI12", "DI", "-BF1 smart camera: part rejected"],
+  ["GATE_OPEN", "DI16", "DI", "-BG11 magnetic sensor: chute gate open"],
+  ["AIR_OK", "DI17", "DI", "-QM6 pressure switch: manifold pressurised"],
+  // outputs
+  ["R_RUN", "DO0", "DO", "robot remote Start: runs the SPEL+ program main"],
+  ["R_PICK", "DO1", "DO", "robot In 0 PICK_REQ: part inspected, gate set, pick it"],
+  ["R_ORIENT90", "DO2", "DO", "robot In 1 ORIENT90: turn the part 90 deg with J4 before placing (OK parts)"],
+  ["H_GREEN", "DO4", "DO", "-PF1 stack light green"],
+  ["H_AMBER", "DO5", "DO", "-PF1 stack light amber"],
+  ["H_RED", "DO6", "DO", "-PF1 stack light red"],
+  ["CAM_TRIG", "DO7", "DO", "-BF1 trigger (ring light strobe)"],
+  ["Y_GATE", "DO8", "DO", "-QM4 coil 14: open the chute gate"],
+  ["Y_AIR", "DO10", "DO", "-QM6 coil: soft start; off = dump the manifold"],
+];
+export const ROBOT_IO = [
+  ["START_RMT", "Remote Start", "In", "from PLC DO0 R_RUN"],
+  ["PICK_REQ", "In 0", "In", "from PLC DO1 R_PICK"],
+  ["ORIENT90", "In 1", "In", "from PLC DO2 R_ORIENT90"],
+  ["G_PART", "In 8", "In", "-BG5 gripper closed on a part (via the T3 user wiring)"],
+  ["G_OPEN", "In 9", "In", "-BG6 gripper open (via the T3 user wiring)"],
+  ["READY", "Out 0", "Out", "to PLC DI0 R_READY"],
+  ["NEST_CLEAR", "Out 1", "Out", "to PLC DI1 R_NEST_CLEAR"],
+  ["DONE", "Out 2", "Out", "to PLC DI2 R_DONE"],
+  ["ERROR", "Out 3", "Out", "to PLC DI3 R_ERROR (remote Error output)"],
+  ["CLOSE_G", "Out 8", "Out", "-QM3 coil 12: close the gripper"],
+  ["OPEN_G", "Out 9", "Out", "-QM3 coil 14: open the gripper"],
+];
+export const IO_NAMES = [...PLC_IO.map((r) => r[0]), ...ROBOT_IO.map((r) => r[0])];
+
+// ---------------------------------------------------------------- sequence steps shown on the timeline
+export const STEPS = [
+  "S0 init: air on (soft start)",
+  "S1 home check: start the robot program, robot ready at P_park, gate closed",
+  "S2 ready: start + part in the nest + chute landing free",
+  "S3 robot parked beside the chute (camera view clear)",
+  "S4 part ready in the nest",
+  "S5 inspect (-BF1 trigger pulse, exposure with the ring-light strobe)",
+  "S5r trigger off, camera result (bore presence + dowel orientation) held on OK / NG",
+  "S6 OK - open the gate, ask the robot to turn the part 90 deg",
+  "S6n NOK - gate closed, no turn",
+  "S7 pick request: robot jumps to the nest (arch motion)",
+  "S8 robot: J3 down to pick",
+  "S9 robot: close gripper, wait for G_PART",
+  "S10 robot: J3 up with the part, NEST_CLEAR (next part rolls in)",
+  "S11 robot: jump to the chute landing (J4 +90 deg for OK parts)",
+  "S12 robot: J3 down to place",
+  "S13 robot: open gripper (part slides down the chute)",
+  "S14 robot: J3 up empty, DONE, back to P_park",
+  "S15 count good",
+  "S16 count reject",
+  "S17 cycle complete",
+];
+export const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s.split(" ")[0], i]));
+
+// PLC sequence (shown in the Sequence tab): outputs set / reset on entry, then wait / dwell / timeout.
+export const PLC_SEQ = [
+  ["S0", "set Y_AIR H_AMBER · reset R_RUN R_PICK R_ORIENT90 Y_GATE", "AIR_OK & ESTOP_OK", "timeout 2.0 s"],
+  ["S1", "set R_RUN", "R_READY & !GATE_OPEN", "timeout 3.0 s"],
+  ["S2", "set H_GREEN · reset H_AMBER", "START & PART_IN & !PART_OUT", "timeout 10 s"],
+  ["S3", "", "R_READY & !R_NEST_CLEAR", "timeout 3.0 s"],
+  ["S4", "", "PART_IN & !PART_OUT & R_READY", "timeout 5.0 s"],
+  ["S5", "set CAM_TRIG", "dwell 0.08 s", ""],
+  ["S5r", "reset CAM_TRIG", "dwell 0.07 s, latch PART_OK", ""],
+  ["S6", "set Y_GATE R_ORIENT90", "GATE_OPEN", "skip if !PART_OK · timeout 2.0 s"],
+  ["S6n", "reset Y_GATE R_ORIENT90", "!GATE_OPEN", "skip if PART_OK · timeout 2.0 s"],
+  ["S7", "set R_PICK", "R_DONE (robot runs S7-S14)", "timeout 6.0 s"],
+  ["S15", "count good · reset R_PICK", "", "if PART_OK latched"],
+  ["S16", "count reject · reset R_PICK", "", "if not"],
+  ["S17", "", "!R_DONE, then back to S4", "timeout 2.0 s"],
+  ["any", "R_ERROR or step timeout: H_RED, sequence held", "!ESTOP_OK: Y_AIR off (dump), H_RED", ""],
+];
+
+// ---------------------------------------------------------------- robot program (SPEL+, illustrative)
+export const PROGRAM = [
+  ["fn", "Function main"],
+  ["motor", "  Motor On : Power High"],
+  ["speed", "  Speed 60 : Accel 60, 60"],
+  ["open0", "  Off CLOSE_G : On OPEN_G"],
+  ["wopen0", "  Wait Sw(G_OPEN), 1.0"],
+  ["err0", "  If TW Then Error 8002     ' gripper did not open"],
+  ["park0", "  Go P_park                 ' beside the chute, out of the camera view"],
+  ["do", "  Do"],
+  ["ready", "    On READY"],
+  ["wpick", "    Wait Sw(PICK_REQ)"],
+  ["ack", "    Off READY"],
+  ["jnest", "    Jump P_nest LimZ Z_SAFE  ' arch over to the nest, U = 0"],
+  ["close", "    Off OPEN_G : On CLOSE_G"],
+  ["wpart", "    Wait Sw(G_PART), 0.5"],
+  ["err1", "    If TW Then Error 8001   ' no part between the jaws"],
+  ["lift", "    Go Here :Z(Z_SAFE)       ' lift clear of the nest"],
+  ["clear", "    On NEST_CLEAR"],
+  ["if90", "    If Sw(ORIENT90) Then"],
+  ["j90", "      Jump P_land :U(90) LimZ Z_SAFE"],
+  ["else", "    Else"],
+  ["j0", "      Jump P_land LimZ Z_SAFE"],
+  ["endif", "    EndIf"],
+  ["open", "    Off CLOSE_G : On OPEN_G"],
+  ["wopen", "    Wait Sw(G_OPEN), 0.5"],
+  ["err2", "    If TW Then Error 8002"],
+  ["up", "    Go Here :Z(Z_SAFE) : Off NEST_CLEAR"],
+  ["done", "    On DONE"],
+  ["park", "    Go P_park"],
+  ["wrel", "    Wait Sw(PICK_REQ) = Off"],
+  ["undone", "    Off DONE"],
+  ["loop", "  Loop"],
+  ["fend", "Fend"],
+];
+export const LN = Object.fromEntries(PROGRAM.map(([k], i) => [k, i]));
+
+// ---------------------------------------------------------------- runs
+export const RUNS = [
+  { id: "normal", label: "Normal run", fault: null,
+    explain: "Normal run: 6 parts, GOOD 4 / REJECT 2 (camera NG on parts 3 and 5: no centre bore). The T3 picks every part, turns the OK ones 90 deg with J4 and places them on the chute landing; the gate decides the tote." },
+  { id: "swap", label: "Swapped tubes T06 / T07", fault: { swap: ["T06", "T07"] },
+    explain: "Tubes T06 and T07 are swapped at the gripper -MM3: the air meant for 'open' reaches the close port. When the manifold is pressurised the gripper closes although -QM3 sits on 'open'. The robot program waits 1.0 s for G_OPEN, raises error 8002 and never reports READY: the PLC holds in S1 with the red lamp on." },
+  { id: "unplug", label: "Unplugged tube T06", fault: { unplug: "T06" },
+    explain: "Tube T06 (-QM3 port 2 to the gripper close port) is unplugged: when the robot switches CLOSE_G the air blows off at the loose tube end and the jaws do not move. The robot waits 0.5 s for G_PART at the nest, raises error 8001 and stops with the gripper around the part. The PLC sees R_ERROR during S9 and turns the red lamp on." },
+  { id: "misload", label: "Misloaded part (part 2 turned 90 deg)", fault: { misload: 1 },
+    explain: "part_2 was loaded into the magazine turned by 90 deg. The camera -BF1 reports NG (dowel orientation 90 deg, expected 0 +- 15): the gate stays shut, the robot places it without turning and it slides into the reject bin. GOOD 3 / REJECT 3." },
+  { id: "estop", label: "E-stop during the transfer", fault: { estop: 2 },
+    explain: "The E-stop is pressed while the robot carries part 2 to the chute. The T3 stops on its path, the PLC drops Y_AIR and -QM6 dumps the manifold. The double-acting gripper loses its closing pressure and the part drops out of the jaws onto the feed lane. Lesson: keep the gripper pressurised on a stop (check valve, or a spring / self-locking gripper), and plan the manual recovery." },
+];
+
+// ---------------------------------------------------------------- component info (Part tab)
+export const PARTS = {
+  t3: ["-MR1", "Epson T3-401S SCARA robot, controller integrated in the base",
+    "Replaces the pneumatic X axis -MM1 and Z axis -MM2. Arms 225 + 175 mm (reach 400 mm), J3 stroke 150 mm, J1 / J2 / J4 limits +-132 / +-141 / +-360 deg, payload 3 kg max (1 kg rated). Stands on a 145 mm riser in front of the line. Carries the gripper air (internal tubes from the base to arm 2) and the gripper sensor wiring (user wiring). CAD: Epson T3-401S model, Epson retains all rights."],
+  riser: ["", "Robot riser, 40 x 40 aluminium profile frame with top and bottom plates", "Brings the T3 mounting face 145 mm above the base plate so that arm 1 passes above the camera and J3 reaches the nest with 11 mm of stroke to spare."],
+  clamp: ["", "Shaft clamp and adapter flange (25 mm)", "Split clamp on the T3 ball-screw spline shaft, round flange carrying the FabKit gripper. Round, so that J4 can turn the gripper next to the camera."],
+  campost: ["", "Camera post, 20 x 20 profile behind the nest", "Moves the camera behind the nest so that the robot can come in from the operator side; the camera keeps its working distance and looks at the nest from the other side."],
+  gripper: ["-MM3", "Pneumatic parallel gripper, double acting, bore 20, stroke 2 x 6 mm", "Grip force 105 N at 6 bar, close time 0.05 s. Valve -QM3 is switched by the robot (Out 8 close / Out 9 open). Sensors -BG5 (G_PART) and -BG6 (G_OPEN) go to robot inputs In 8 / In 9."],
+  finger_l: ["", "V-jaw finger 120 deg for D40 parts", "Aluminium, anodised; grips the housing at mid-height."],
+  finger_r: ["", "V-jaw finger 120 deg for D40 parts", "Aluminium, anodised; grips the housing at mid-height."],
+  b5_g_part: ["-BG5", "Magnetic reed sensor, slot type, PNP, M8", "G_PART: the jaws stopped on a part. Robot input In 8."],
+  b6_g_open: ["-BG6", "Magnetic reed sensor, slot type, PNP, M8", "G_OPEN: jaws fully open. Robot input In 9."],
+  b7_in: ["-BG7", "Inductive sensor M12, through the nest end stop", "PART_IN (DI6): part present in the pick nest."],
+  b8_out: ["-BG8", "Inductive sensor M18 on the chute landing", "PART_OUT (DI7): the placed part is still on the landing."],
+  b11_gop: ["-BG11", "Magnetic sensor on the gate drive", "GATE_OPEN (DI16)."],
+  cam: ["-BF1", "Smart camera VC1 with white LED ring light", "Checks the centre bore and the dowel-hole orientation of the part in the nest; sets PART_OK or PART_NG and holds it until the next trigger. Mounted behind the nest in the T3 variant."],
+  lane_in: ["-WG1", "Gravity feed lane D40 with pick nest", "Magazine for 6 parts. The next part rolls into the nest when the robot lifts the previous one."],
+  nestpad: ["", "Fixed nest pad", "Replaces the orienting turntable -MM4: the robot turns the part with J4 instead."],
+  chute: ["-WG2", "Gravity chute D40 with trapdoor gate", "13 deg incline. Gate open: the part drops into the good tote; gate shut: it slides on into the reject bin (fail-safe)."],
+  rot_g: ["-MM5", "Rotary actuator size 10 driving the trapdoor flap", "Valve -QM4 (spring return, coil 14 = open, PLC DO8 Y_GATE). The flap tilts 40 deg down."],
+  tote: ["-WB1", "Euro tote 200 x 150 x 120, good parts", ""],
+  bin_r: ["-WB2", "Euro tote, red, reject parts", ""],
+  frl: ["-AZ1", "Air service unit: lockable shut-off, filter, regulator, gauge", ""],
+  dv: ["-QM6", "Soft-start / dump valve 3/2 with pressure switch", "Coil fed from the E-stop-switched output group (DO10 Y_AIR). De-energised it exhausts the whole manifold. Pressure switch = AIR_OK (DI17)."],
+  vt: ["-QM0", "Valve manifold ISO 15407-1, 5 stations (2 used)", "Moved from the removed beam to the cabinet top. Stations 3-5 carry blanking plates."],
+  y3: ["-QM3", "5/2 valve, double solenoid (bistable)", "Gripper: coil 12 = close (robot Out 8), coil 14 = open (robot Out 9). Port 2 -> T06, port 4 -> T07, both routed through the T3."],
+  y4: ["-QM4", "5/2 valve, single solenoid, spring return", "Gate: coil 14 = open (PLC DO8). Port 4 -> T10, port 2 -> T11."],
+  cab: ["+UC1", "Control cabinet 450 x 250 x 150, IP66", "PLC -KF1, PSU -TB1, MCB -FC1, terminal strip -XD1."],
+  kf1: ["-KF1", "Compact PLC 24 V, 16 DI / 16 DO + 8 DI", "Owns the station sequence, the camera, the gate and the stack light; talks to the robot over 7 discrete signals."],
+  estop: ["-SF1", "E-stop station", "Opens the E-stop chain: robot stop, Y_AIR off (manifold dump)."],
+  buttons: ["-SF2", "Push-button station START / RESET", ""],
+  stack: ["-PF1", "Stack light green / amber / red", "Moved onto the left post."],
+  post_l: ["", "Left post, 40 x 40 profile", "Carries the FRL, the dump valve and the stack light."],
+  plate: ["", "Base plate", ""], table: ["", "Profile table", ""],
+};
+export const LINES_INFO = {
+  T00: "T00 supply: -AZ1 FRL -> -QM6 soft-start / dump valve",
+  T01: "T01 supply: -QM6 -> manifold -QM0 port 1",
+  T06: "T06: -QM3 port 2 -> T3 base air inlet 1 -> internal tube -> arm 2 -> gripper -MM3 port A (close)",
+  T07: "T07: -QM3 port 4 -> T3 base air inlet 2 -> internal tube -> arm 2 -> gripper -MM3 port B (open)",
+  T10: "T10: -QM4 port 4 -> -MM5 port A (open the gate)",
+  T11: "T11: -QM4 port 2 -> -MM5 port B (close the gate)",
+};
+
+// ---------------------------------------------------------------- quiz: click the answer in the 3D view or the diagram
+export const QUIZ = [
+  { q: "Which device now carries the part from the nest to the chute?", answer: ["t3"],
+    hint: "It replaced the two pneumatic axes.", explain: "The Epson T3-401S (-MR1): J1/J2 move in the plane, J3 lifts, J4 turns the part." },
+  { q: "Which valve closes the gripper, and who switches it?", answer: ["y3"],
+    hint: "Follow T06 from the gripper back through the robot to the manifold.", explain: "-QM3, a bistable 5/2 valve. The robot switches it with Out 8 (close) and Out 9 (open), because the gripper must act in step with the motion." },
+  { q: "Which sensor tells the robot that the gripper holds a part?", answer: ["b5_g_part"],
+    hint: "A reed switch in the gripper body, wired through the T3 user wiring.", explain: "-BG5 G_PART on robot input In 8. Without it the program raises error 8001." },
+  { q: "Which component decides whether a part may reach the good tote?", answer: ["rot_g"],
+    hint: "The robot always places on the same landing.", explain: "The gate drive -MM5: only a positive OK opens it, everything else slides into the reject bin (fail-safe)." },
+  { q: "The turntable -MM4 is gone. Which axis orients OK parts now?", answer: ["t3"],
+    hint: "SCARA axis 4.", explain: "J4 of the T3 turns the part 90 deg on the way to the chute (Jump P_land :U(90))." },
+  { q: "Which valve dumps the manifold air when the E-stop is pressed?", answer: ["dv"],
+    hint: "Between the FRL and the manifold.", explain: "-QM6. In the E-stop run this is exactly what makes the gripper drop the part." },
+];
