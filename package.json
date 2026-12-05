@@ -1,16 +1,21 @@
 {
-  "name": "m1-epson-t3-demo",
+  "name": "m1-epson-t3",
+  "version": "0.1.0",
   "private": true,
+  "description": "Browser demo of the FabKit M1 inspect-and-sort station with an Epson T3 SCARA robot in place of the pneumatic axes",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "test": "node tests/run.mjs",
+    "test:perturb": "node tests/run.mjs --perturb",
+    "test:smoke": "node tests/smoke.mjs",
     "station": "node tools/strip_station.mjs"
   },
-  "dependencies": {
-    "@gltf-transform/core": "^4.5.1",
-    "@gltf-transform/extensions": "^4.5.1",
-    "@gltf-transform/functions": "^4.5.1",
-    "meshoptimizer": "^1.3.0",
-    "three": "^0.181.0"
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0",
+    "playwright-core": "1.65.1"
   }
 }

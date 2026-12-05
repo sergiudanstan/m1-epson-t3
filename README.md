@@ -4,8 +4,10 @@ Interactive browser demo of the FabKit M1 inspect-and-sort station in which the 
 replaced by an **Epson T3-401S** SCARA robot. Same idea as the FabKit M1 student demo: replay a simulated
 cycle with the air, the signals and the PLC / robot I/O, step through it, click any part, try the fault runs.
 
-Open `Open demo.command` (macOS), or run `python3 -m http.server 8795 --bind 127.0.0.1` in this folder and
-visit http://127.0.0.1:8795/.
+**Live:** https://sergiudanstan.github.io/m1-epson-t3/
+
+Locally: open `Open demo.command` (macOS), or run `python3 -m http.server 8795 --bind 127.0.0.1` in this folder and
+visit http://127.0.0.1:8795/. Tests: `npm ci --ignore-scripts && npm test && npm run test:smoke` (see CONTRIBUTING.md).
 
 ## What changed against the pneumatic M1
 
@@ -43,5 +45,5 @@ double-acting gripper drops the part).
 
 Station model and component data: [FabKit M1 pick-and-place](https://fabkit.dev/use-cases/m1-pick-and-place),
 CC BY 4.0, modified as listed above. Robot model: Epson T3-401S CAD, Seiko Epson retains all rights.
-Three.js (MIT). This is a teaching model, not a validated machine design: clearances, cycle time, the
+Three.js (MIT). Code: MIT (`LICENSE`); third-party files: `THIRD_PARTY_NOTICES.md`. This is a teaching model, not a validated machine design: clearances, cycle time, the
 gripper hold on air loss and the safety concept need checking on real equipment and in Epson RC+.
