@@ -1,7 +1,7 @@
 // iso.js - live ISO 1219-1 circuit diagram + P&ID overview (plain ES module, no deps)
 const NS = 'http://www.w3.org/2000/svg';
-const C = { air: '#22d3ee', exh: '#c084fc', vent: '#3b4a63', blow: '#fb923c', coil: '#facc15', on: '#4ade80',
-  off: '#1f2a3d', dim: '#8b9bb4', txt: '#cbd5e1', sym: '#94a3b8', mute: '#2b3850', act: '#e2e8f0' };
+const C = { air: '#22d3ee', exh: '#c084fc', vent: '#5c5048', blow: '#fb923c', coil: '#facc15', on: '#4ade80',
+  off: '#2e2824', dim: '#b3a89f', txt: '#ddd4cc', sym: '#a39a92', mute: '#4a3f37', act: '#f1ebe5' };
 const W = 1420, H = 385;
 const col = s => C[s] || C.vent;
 const exs = s => (s === 'exh' ? C.exh : C.vent);
@@ -114,14 +114,14 @@ function build() {
    ${P('M1189,92l5,5M1194,92l-5,5')}</g>`;
   const hl = Object.entries(HR).map(([k, r]) => `<rect data-r="hl_${k}" x="${r[0] - 3}" y="${r[1] - 3}" width="${r[2] + 6}" height="${r[3] + 6}" rx="5" fill="none" stroke="#facc15" stroke-width="2" display="none" style="filter:drop-shadow(0 0 4px #facc15)"/>`).join('');
   return `<style>
-   .iso text{font-family:system-ui,-apple-system,sans-serif;pointer-events:none}.iso .t{fill:#cbd5e1;font-size:10px}.iso .d{fill:#8b9bb4;font-size:8.5px}
-   .iso .g{fill:#e2e8f0;font-size:10.5px;font-weight:600}.iso .o{fill:#fb923c;font-size:10.5px;font-weight:600}.iso .p{fill:#8b9bb4;font-size:8px}
-   .iso .sym{fill:none;stroke:#94a3b8;stroke-width:1.3}.iso .sq{fill:#0b1220;stroke:#4b5a73;stroke-width:1.4}.iso .hit{fill:#000;fill-opacity:0;pointer-events:all}
+   .iso text{font-family:system-ui,-apple-system,sans-serif;pointer-events:none}.iso .t{fill:#ddd4cc;font-size:10px}.iso .d{fill:#b3a89f;font-size:8.5px}
+   .iso .g{fill:#f1ebe5;font-size:10.5px;font-weight:600}.iso .o{fill:#fb923c;font-size:10.5px;font-weight:600}.iso .p{fill:#b3a89f;font-size:8px}
+   .iso .sym{fill:none;stroke:#a39a92;stroke-width:1.3}.iso .sq{fill:#151210;stroke:#6b5d52;stroke-width:1.4}.iso .hit{fill:#000;fill-opacity:0;pointer-events:all}
    .iso .lh{fill:none;stroke:#000;stroke-opacity:0;stroke-width:11;pointer-events:stroke}.iso [data-inst],.iso [data-line]{cursor:pointer}
   </style>
   <defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L6,3L0,6z" fill="context-stroke"/></marker>
   <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0,4L4,0" stroke="#64748b" stroke-width=".8"/></pattern></defs>
-  <rect width="${W}" height="${H}" fill="#0b1220"/><g id="vp">
+  <rect width="${W}" height="${H}" fill="#151210"/><g id="vp">
   ${supply}${frl}${dv}${vt}${t3}${y3}${y4}${grip}${bgs}${rot}${b11}${lines}${tubes}${faults}${hl}</g>`;
 }
 
@@ -143,7 +143,7 @@ export function createIso(container, { onPick } = {}) {
   let last = performance.now(), dvX = 0;
   const upV = (v, sq, tx, coils, l2, l4, busC, dt) => {
     v.tx += (tx - v.tx) * Math.min(1, dt * 16); set(v.p, 'transform', `translate(${v.tx.toFixed(2)},0)`);
-    const L = tx === 0, f = (e, a) => { set(e, 'stroke', a ? C.act : '#4b5a73'); set(e, 'fill', a ? '#16213a' : '#0b1220'); };
+    const L = tx === 0, f = (e, a) => { set(e, 'stroke', a ? C.act : '#6b5d52'); set(e, 'fill', a ? '#3a2a1a' : '#151210'); };
     f(v.A, L); f(v.B, !L);
     set(v.a12, 'stroke', L ? col(l2) : C.mute); set(v.a45, 'stroke', L ? col(l4) : C.mute);
     set(v.a14, 'stroke', L ? C.mute : col(l4)); set(v.a23, 'stroke', L ? C.mute : col(l2));
@@ -169,8 +169,8 @@ export function createIso(container, { onPick } = {}) {
     az.forEach(e => { set(e, 'stroke', col(L.T00 || 'air')); });
     // QM6
     const dvT = st.dv ? -36 : 0; dvX += (dvT - dvX) * Math.min(1, dt * 16); set(dvp, 'transform', `translate(${dvX.toFixed(2)},0)`);
-    set(dvA, 'stroke', st.dv ? '#4b5a73' : C.act); set(dvB, 'stroke', st.dv ? C.act : '#4b5a73');
-    set(dvA, 'fill', st.dv ? '#0b1220' : '#16213a'); set(dvB, 'fill', st.dv ? '#16213a' : '#0b1220');
+    set(dvA, 'stroke', st.dv ? '#6b5d52' : C.act); set(dvB, 'stroke', st.dv ? C.act : '#6b5d52');
+    set(dvA, 'fill', st.dv ? '#151210' : '#3a2a1a'); set(dvB, 'fill', st.dv ? '#3a2a1a' : '#151210');
     set(dva23, 'stroke', st.dv ? C.mute : exs(L.T01)); set(dva12, 'stroke', st.dv ? col(L.T01) : C.mute);
     set(dvc, 'fill', st.dv ? C.coil : C.off); set(dvs3, 'stroke', st.dv ? C.vent : exs(L.T01));
     set(R('ps'), 'fill', st.airOk ? C.on : C.off);
@@ -246,11 +246,11 @@ export function pidSvg() {
     ['-BF1 smart camera  PART_OK / PART_NG', 'DI11 / DI12', 0], ['-BF1 smart camera  CAM_TRIG', 'DO7', 1], ['-BG11  GATE_OPEN', 'DI16', 0],
     ['-QM6  AIR_OK (pressure switch)', 'DI17', 0], ['-QM6  Y_AIR (dump valve coil)', 'DO10', 1], ['-QM4  Y_GATE (coil 14)', 'DO8', 1], ['-PF1 stack light  H_GREEN / H_AMBER / H_RED', 'DO4 / DO5 / DO6', 1]];
   const rf = [['-BG5', 'G_PART', 'In 8', 0], ['-BG6', 'G_OPEN', 'In 9', 0], ['-QM3 coil 12', 'CLOSE_G', 'Out 8', 1], ['-QM3 coil 14', 'OPEN_G', 'Out 9', 1]];
-  return `<svg xmlns="${NS}" viewBox="0 0 1400 800" width="100%" style="display:block;background:#0b1220" class="pid">
-  <style>.pid text{font-family:system-ui,-apple-system,sans-serif}.pid .t{fill:#cbd5e1;font-size:11px}.pid .d{fill:#8b9bb4;font-size:10px}.pid .g{fill:#e2e8f0;font-size:11.5px;font-weight:600}
-  .pid .sym{fill:none;stroke:#94a3b8;stroke-width:1.4}.pid .h{fill:#e2e8f0;font-size:15px;font-weight:600}</style>
+  return `<svg xmlns="${NS}" viewBox="0 0 1400 800" width="100%" style="display:block;background:#151210" class="pid">
+  <style>.pid text{font-family:system-ui,-apple-system,sans-serif}.pid .t{fill:#ddd4cc;font-size:11px}.pid .d{fill:#b3a89f;font-size:10px}.pid .g{fill:#f1ebe5;font-size:11.5px;font-weight:600}
+  .pid .sym{fill:none;stroke:#a39a92;stroke-width:1.4}.pid .h{fill:#f1ebe5;font-size:15px;font-weight:600}</style>
   <defs><marker id="pm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8z" fill="context-stroke"/></marker></defs>
-  <rect width="1400" height="800" fill="#0b1220"/>
+  <rect width="1400" height="800" fill="#151210"/>
   ${T(24, 30, 'M1 x Epson T3 - P&amp;ID / control overview', 'h')}
   <path d="M1020,24h30" stroke="${A}" stroke-width="2"/>${T(1056, 28, 'compressed air (tube)', 'd')}<path d="M1190,24h30" stroke="${G}" stroke-width="2"/>${T(1226, 28, 'electrical signal', 'd')}
   <circle cx="40" cy="150" r="12" class="sym"/><path d="M35,144l12,6 -12,6z" fill="${C.sym}"/>${T(14, 182, 'air supply', 'd')}

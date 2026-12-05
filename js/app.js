@@ -12,7 +12,7 @@ import { createIso, pidSvg } from "./iso.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const COL = { air: 0x22d3ee, exh: 0xc084fc, vent: 0x3b4a63, blow: 0xfb923c, sig: 0x4ade80, p24: 0xfacc15, m0: 0x60a5fa, off: 0x2a3448 };
+const COL = { air: 0x22d3ee, exh: 0xc084fc, vent: 0x5c5048, blow: 0xfb923c, sig: 0x4ade80, p24: 0xfacc15, m0: 0x60a5fa, off: 0x3a322c };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const IOI = Object.fromEntries(IO_NAMES.map((n, i) => [n, i]));
 
@@ -26,17 +26,17 @@ const S = {
 
 // ------------------------------------------------------------------------------------------------ three setup
 const canvas = $("c3d");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NeutralToneMapping;   // as in praline-cell-pro
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1220);
+scene.background = null;                            // the warm gradient comes from the CSS of #viewport
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.8;
 const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(2, 4, 3);
-scene.add(sun, new THREE.HemisphereLight(0xbcd4ff, 0x1a2030, 0.5));
-scene.add(new THREE.GridHelper(4, 40, 0x1e2a3f, 0x152036));
+scene.add(sun, new THREE.HemisphereLight(0xfff1e6, 0x2a221c, 0.5));
+scene.add(new THREE.GridHelper(4, 40, 0x3a322c, 0x27211d));
 const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 50);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.screenSpacePanning = true;
