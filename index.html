@@ -20,7 +20,8 @@
     <button id="tAir" class="tog air" title="Tubes glow when pressurised">Air view</button>
     <button id="tElec" class="tog elec" title="Cables and sensors coloured by their signals">Electrical view</button>
     <button id="tDoor" class="tog" title="Hide or show the enclosure door">Hide cabinet door</button>
-    <button id="tPid" class="tog" title="P&amp;ID / control overview">P&amp;ID</button>
+    <button id="tPid" class="tog" title="P&amp;ID = piping and instrumentation diagram: air lines, valves, actuators, sensors and the PLC / robot signals">P&amp;ID diagram</button>
+    <a class="about" href="https://github.com/sergiudanstan/m1-epson-t3#credits-and-limits" target="_blank" rel="noopener" title="Model sources and licences">Credits</a>
     <label class="ctl slider">Explode <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
   </div>
 </header>
@@ -41,7 +42,7 @@
     <div id="hud"></div>
     <div id="loading">Loading model ...</div>
     <div id="pid" class="hidden">
-      <div class="pidbar"><b>P&amp;ID / control overview</b> <span class="dim">(scroll to pan)</span><button id="pidClose">Close</button></div>
+      <div class="pidbar"><b>P&amp;ID (piping and instrumentation diagram) / control overview</b> <span class="dim">(scroll to pan)</span><button id="pidClose">Close</button></div>
       <div class="pidscroll" id="pidBody"></div>
     </div>
   </section>
@@ -75,7 +76,6 @@
   <span id="time" class="mono">0.00 s</span>
   <span id="stepName" class="step"></span>
 </footer>
-<div id="credits">Station model: <a href="https://fabkit.dev/use-cases/m1-pick-and-place" target="_blank" rel="noopener">FabKit M1</a> (CC BY 4.0), modified: pneumatic X/Z axes and turntable replaced by an Epson T3-401S · Robot CAD: Epson T3-401S, all rights Seiko Epson · Simulation and timing are illustrative.</div>
 <script type="module" src="./js/app.js"></script>
 </body>
 </html>
