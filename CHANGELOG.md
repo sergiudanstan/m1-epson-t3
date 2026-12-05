@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The credits footer is gone; a small "Credits" link in the header points to the model sources and licences.
+- The P&ID button reads "P&ID diagram" and explains the abbreviation (piping and instrumentation diagram).
+
 ## [0.1.0] - 2026-12-05
 
 First release: the FabKit M1 inspect-and-sort station with an Epson T3-401S SCARA robot in place of the pneumatic X/Z axes and the orienting turntable. Published at https://sergiudanstan.github.io/m1-epson-t3/.
