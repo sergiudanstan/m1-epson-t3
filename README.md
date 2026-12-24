@@ -1,10 +1,32 @@
 # M1 × Epson T3 — inspect-and-sort station with a SCARA robot
 
+[![CI](https://github.com/sergiudanstan/m1-epson-t3/actions/workflows/ci.yml/badge.svg)](https://github.com/sergiudanstan/m1-epson-t3/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/sergiudanstan/m1-epson-t3/actions/workflows/codeql.yml/badge.svg)](https://github.com/sergiudanstan/m1-epson-t3/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sergiudanstan/m1-epson-t3/badge)](https://scorecard.dev/viewer/?uri=github.com/sergiudanstan/m1-epson-t3)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+
 Interactive browser demo of the FabKit M1 inspect-and-sort station in which the two pneumatic axes are
 replaced by an **Epson T3-401S** SCARA robot. Same idea as the FabKit M1 student demo: replay a simulated
 cycle with the air, the signals and the PLC / robot I/O, step through it, click any part, try the fault runs.
 
-**Live:** https://sergiudanstan.github.io/m1-epson-t3/
+**[Launch the inspect-and-sort demo](https://sergiudanstan.github.io/m1-epson-t3/)** · [Releases](https://github.com/sergiudanstan/m1-epson-t3/releases)
+
+> Educational browser simulation. The virtual signals, wiring examples, interlocks and robot program are not certified electrical or pneumatic drawings, deployable machine-control code or physical safety validation.
+
+## Process workflow
+
+```mermaid
+flowchart LR
+  A[Part feed and nest] --> B[Modeled smart-camera inspection]
+  B --> C[Simulated SCARA transfer]
+  C --> D[Good part chute]
+  C --> E[Reject sorting]
+```
+
+Explore the simulated sequence, compare the pneumatic and robot variants, and inspect fault-run behavior.
+
+## Quick start
 
 Locally: open `Open demo.command` (macOS), or run `python3 -m http.server 8795 --bind 127.0.0.1` in this folder and
 visit http://127.0.0.1:8795/. Tests: `npm ci --ignore-scripts && npm test && npm run test:smoke` (see CONTRIBUTING.md).

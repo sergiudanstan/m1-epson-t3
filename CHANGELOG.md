@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
+### Changed
+- Added CI and license badges, process flow and simulation limitations to the README.
+- Updated Playwright Core to 1.66.0.
+- Station model, robot paths, electrical and pneumatic examples and simulated control logic unchanged.
+
 ### Changed
 - The credits footer is gone; a small "Credits" link in the header points to the model sources and licences.
 - The P&ID button reads "P&ID diagram" and explains the abbreviation (piping and instrumentation diagram).
@@ -20,5 +27,7 @@ First release: the FabKit M1 inspect-and-sort station with an Epson T3-401S SCAR
 - `tools/strip_station.mjs`, which builds the station model from the FabKit M1 model.
 - Checks for kinematics, joint limits, clearance, fail-safe sorting and the fault runs, a `--perturb` run that must fail, and a headless page smoke test; CI, CodeQL, OpenSSF Scorecard, a tag-triggered release with build provenance and Dependabot.
 
-[Unreleased]: https://github.com/sergiudanstan/m1-epson-t3/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/sergiudanstan/m1-epson-t3/compare/v0.1.1...HEAD
 [0.1.0]: https://github.com/sergiudanstan/m1-epson-t3/releases/tag/v0.1.0
+
+[0.1.1]: https://github.com/sergiudanstan/m1-epson-t3/compare/v0.1.0...v0.1.1
