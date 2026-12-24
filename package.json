@@ -1,6 +1,6 @@
 {
   "name": "m1-epson-t3",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Browser demo of the FabKit M1 inspect-and-sort station with an Epson T3 SCARA robot in place of the pneumatic axes",
   "license": "MIT",
